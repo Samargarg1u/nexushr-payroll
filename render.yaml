@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: nexushr-payroll
+    runtime: node
+    plan: starter
+    buildCommand: npm run install:all && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_PATH
+        value: /var/data/payroll.db
+    disk:
+      name: nexushr-sqlite-data
+      mountPath: /var/data
+      sizeGB: 1

@@ -1,0 +1,9 @@
+{
+  "liveServer.settings.port": 4000,
+  "liveServer.settings.root": "/client/dist",
+  "liveServer.settings.proxy": {
+    "enable": true,
+    "baseUri": "/api",
+    "proxyUri": "http://localhost:4001/api"
+  }
+}

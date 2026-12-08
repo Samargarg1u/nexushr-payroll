@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Open PayFlow HR (localhost:4001)",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:4001"
+    },
+    {
+      "name": "Run PayFlow Server (Port 4001)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/server/src/index.js",
+      "console": "integratedTerminal"
+    }
+  ]
+}
