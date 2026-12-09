@@ -77,7 +77,6 @@ export default function Layout({
     { id: 'payslips', label: 'My Payslips', icon: FileText },
     { id: 'reports', label: 'Annual Reports', icon: BarChart3 },
     { id: 'documents', label: 'Document Vault', icon: FolderLock },
-    { id: 'support', label: 'Contact & Support', icon: LifeBuoy },
     { id: 'profile', label: 'My Profile', icon: UserCircle },
     ...(isAdmin ? [{ id: 'audit', label: 'Audit Logs', icon: ShieldAlert }] : []),
     ...(isAdmin ? [{ id: 'settings', label: 'Company Branding', icon: Settings }] : []),
