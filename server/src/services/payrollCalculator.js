@@ -53,6 +53,7 @@ export function calculateEmployeePayroll({
   taxSlabs = DEFAULT_TAX_SLABS,
   ptThreshold = 2500,
   ptAmount = 25,
+  annualExemption = 0,
 }) {
   const { startDate, endDate } = getMonthRange(year, month);
   const effectiveCutoff = cutoffDate || endDate;
@@ -159,7 +160,8 @@ export function calculateEmployeePayroll({
   const pfDeduction = round2(earnedBasic * (employee.pf_rate ?? 0.12));
 
   const earnedGross = Math.max(0, round2(fixedMonthly + overtimePay + bonusAmt - lopDeduction));
-  const taxDeduction = calculateMonthlyIncomeTax(earnedGross * 12, taxSlabs);
+  const taxableAnnual = Math.max(0, earnedGross * 12 - Number(annualExemption || 0));
+  const taxDeduction = calculateMonthlyIncomeTax(taxableAnnual, taxSlabs);
   const professionalTax = earnedGross >= ptThreshold ? round2(ptAmount) : 0;
   const insuranceDeduction = earnedGross > 0 ? round2(employee.health_insurance ?? 150) : 0;
   const advanceDedAmt = round2(advanceDeduction || 0);

@@ -19,6 +19,10 @@ import { createAssetsRouter } from './routes/assets.js';
 import { createChecklistsRouter } from './routes/checklists.js';
 import { createFnfRouter } from './routes/fnf.js';
 import { createReviewsRouter } from './routes/reviews.js';
+import { createTaxDeclarationsRouter } from './routes/taxDeclarations.js';
+import { createCompOffRouter } from './routes/compOff.js';
+import { createShiftsRouter } from './routes/shifts.js';
+import { createPoliciesRouter } from './routes/policies.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(__dirname, '../../client/dist');
@@ -51,6 +55,10 @@ export function createApp(db) {
   app.use('/api/checklists', createChecklistsRouter(db));
   app.use('/api/fnf', createFnfRouter(db));
   app.use('/api/reviews', createReviewsRouter(db));
+  app.use('/api/tax-declarations', createTaxDeclarationsRouter(db));
+  app.use('/api/comp-off', createCompOffRouter(db));
+  app.use('/api/shifts', createShiftsRouter(db));
+  app.use('/api/policies', createPoliciesRouter(db));
 
   if (fs.existsSync(CLIENT_DIST)) {
     app.use(express.static(CLIENT_DIST));

@@ -13,6 +13,9 @@ import AssetsPage from './pages/AssetsPage.jsx';
 import ChecklistsPage from './pages/ChecklistsPage.jsx';
 import FnfPage from './pages/FnfPage.jsx';
 import ReviewsPage from './pages/ReviewsPage.jsx';
+import TaxDeclarationsPage from './pages/TaxDeclarationsPage.jsx';
+import ShiftsPage from './pages/ShiftsPage.jsx';
+import PoliciesPage from './pages/PoliciesPage.jsx';
 import PayrollPage from './pages/PayrollPage.jsx';
 import PayslipsPage from './pages/PayslipsPage.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
@@ -47,8 +50,12 @@ const PAGE_META = {
     subtitle: 'Daily clock-in/out logs, remote work status, and overtime hours',
   },
   leave: {
-    title: 'Leave Management',
-    subtitle: 'Track leave balances, view team calendar, and manage approvals',
+    title: 'Leave & Comp-Off Management',
+    subtitle: 'Track leave balances, view team calendar, claim Comp-Off credits, and manage approvals',
+  },
+  shifts: {
+    title: 'Shift Roster & Schedule Requests',
+    subtitle: 'Assign team shift rotations and review employee shift change requests',
   },
   reimbursements: {
     title: 'Expense Reimbursements',
@@ -57,6 +64,10 @@ const PAGE_META = {
   advances: {
     title: 'Salary Advances & Loans',
     subtitle: 'Request salary advances and track automatic monthly EMI deductions',
+  },
+  'tax-declarations': {
+    title: 'Tax Regime & Investment Declarations',
+    subtitle: 'Select Old or New Tax Regime and verify 80C, 80D, and HRA exemptions',
   },
   assets: {
     title: 'Asset & Equipment Tracker',
@@ -69,6 +80,10 @@ const PAGE_META = {
   reviews: {
     title: 'Performance Goals & Appraisals',
     subtitle: 'Set OKR goals, submit self-assessments, and record manager evaluations',
+  },
+  policies: {
+    title: 'HR Policy Handbook & Compliance',
+    subtitle: 'Publish company policies and track digital employee acknowledgments',
   },
   fnf: {
     title: 'Full & Final (F&F) Settlements',
@@ -193,12 +208,15 @@ export default function App() {
       {safeTab === 'dashboard' && <DashboardPage user={user} branding={branding} onNavigate={setActiveTab} />}
       {safeTab === 'employees' && <EmployeesPage user={user} branding={branding} />}
       {safeTab === 'attendance' && <AttendancePage user={user} />}
+      {safeTab === 'shifts' && <ShiftsPage user={user} />}
       {safeTab === 'leave' && <LeavePage user={user} />}
       {safeTab === 'reimbursements' && <ReimbursementsPage user={user} />}
       {safeTab === 'advances' && <AdvancesPage user={user} />}
+      {safeTab === 'tax-declarations' && <TaxDeclarationsPage user={user} />}
       {safeTab === 'assets' && <AssetsPage user={user} />}
       {safeTab === 'checklists' && <ChecklistsPage user={user} />}
       {safeTab === 'reviews' && <ReviewsPage user={user} />}
+      {safeTab === 'policies' && <PoliciesPage user={user} />}
       {safeTab === 'payroll' && isPrivileged && <PayrollPage user={user} branding={branding} />}
       {safeTab === 'fnf' && isPrivileged && <FnfPage user={user} branding={branding} />}
       {safeTab === 'payslips' && <PayslipsPage user={user} branding={branding} />}

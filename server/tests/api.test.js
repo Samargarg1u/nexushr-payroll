@@ -990,3 +990,159 @@ test('Assets, onboarding checklists, org chart, celebrations, reviews, F&F & cus
   assert.equal(davidApr.professional_tax, 175);
   assert.ok(davidApr.tax_deduction > 0);
 });
+
+test('Tax declarations (TDS reduction), Shift Roster, HR Policy Handbook & Comp-Off leave credit', async () => {
+  const hrLogin = await api('/auth/login', {
+    method: 'POST',
+    body: { email: 'marcus.hr@payflow.io', password: 'password123' },
+  });
+  const hrToken = hrLogin.data.token;
+
+  const empLogin = await api('/auth/login', {
+    method: 'POST',
+    body: { email: 'david.eng@payflow.io', password: 'password123' },
+  });
+  const empToken = empLogin.data.token;
+  const davidId = empLogin.data.user.id;
+
+  // Baseline May 2026 payroll preview tax without declaration
+  const mayBase = await api('/payroll/runs', {
+    method: 'POST',
+    token: hrToken,
+    body: { year: 2026, month: 5, cutoff_date: '2026-04-30' },
+  });
+  assert.equal(mayBase.status, 201);
+  const baseTax = mayBase.data.items.find((i) => i.employee_code === 'EMP-004').tax_deduction;
+
+  // 1. Tax Regime & Investment Declaration (Old Regime exemptions reduce June 2026 TDS)
+  const declRes = await api('/tax-declarations', {
+    method: 'POST',
+    token: empToken,
+    body: {
+      tax_year: 2026,
+      regime: 'old',
+      sec_80c: 20000,
+      sec_80d: 5000,
+      hra_exemption: 10000,
+      other_exemptions: 0,
+      notes: 'PPF and rent proofs',
+    },
+  });
+  assert.equal(declRes.status, 201);
+  assert.equal(declRes.data.declaration.status, 'pending');
+
+  const verifyDecl = await api(`/tax-declarations/${declRes.data.declaration.id}/review`, {
+    method: 'PATCH',
+    token: hrToken,
+    body: { decision: 'verified' },
+  });
+  assert.equal(verifyDecl.status, 200);
+  assert.equal(verifyDecl.data.declaration.status, 'verified');
+
+  const junDraft = await api('/payroll/runs', {
+    method: 'POST',
+    token: hrToken,
+    body: { year: 2026, month: 6, cutoff_date: '2026-05-31' },
+  });
+  assert.equal(junDraft.status, 201);
+  const junTax = junDraft.data.items.find((i) => i.employee_code === 'EMP-004').tax_deduction;
+  assert.ok(junTax < baseTax);
+
+  // 2. Shift Roster & Shift Change Requests
+  const assignShift = await api('/shifts/rosters', {
+    method: 'POST',
+    token: hrToken,
+    body: {
+      employee_id: davidId,
+      shift_name: 'Evening (14:00-22:30)',
+      effective_from: '2026-05-01',
+      notes: 'May release rotation',
+    },
+  });
+  assert.equal(assignShift.status, 201);
+
+  const reqShift = await api('/shifts/requests', {
+    method: 'POST',
+    token: empToken,
+    body: {
+      requested_shift: 'Night (22:00-06:30)',
+      effective_date: '2026-06-01',
+      reason: 'US overlap sprint',
+    },
+  });
+  assert.equal(reqShift.status, 201);
+
+  const approveShift = await api(`/shifts/requests/${reqShift.data.request.id}/review`, {
+    method: 'PATCH',
+    token: hrToken,
+    body: { decision: 'approved' },
+  });
+  assert.equal(approveShift.status, 200);
+  assert.equal(approveShift.data.request.status, 'approved');
+
+  const shiftsAfter = await api('/shifts', { token: empToken });
+  assert.equal(shiftsAfter.data.employees[0].shift_name, 'Night (22:00-06:30)');
+
+  // 3. HR Policy Handbook & Digital Acknowledgment
+  const seedPolicies = await api('/policies', { token: empToken });
+  assert.equal(seedPolicies.status, 200);
+  assert.ok(seedPolicies.data.policies.length >= 3);
+
+  const createPol = await api('/policies', {
+    method: 'POST',
+    token: hrToken,
+    body: {
+      title: 'Hybrid Work Policy',
+      category: 'hr',
+      version: '1.1',
+      summary: '3 days in-office hybrid schedule',
+      content: 'Core collaboration hours are 11 AM to 4 PM.',
+    },
+  });
+  assert.equal(createPol.status, 201);
+  const polId = createPol.data.policy.id;
+
+  const ackPol = await api(`/policies/${polId}/acknowledge`, {
+    method: 'POST',
+    token: empToken,
+  });
+  assert.equal(ackPol.status, 200);
+  assert.equal(ackPol.data.acknowledged, true);
+
+  const policiesAfter = await api('/policies', { token: empToken });
+  const targetPol = policiesAfter.data.policies.find((p) => p.id === polId);
+  assert.equal(targetPol.acknowledged_by_me, true);
+  assert.equal(targetPol.ack_count, 1);
+
+  // 4. Compensatory Off (Comp-Off) Claim & Leave Credit
+  const balBefore = await api('/leave/balances?year=2026', { token: empToken });
+  const annualBefore = balBefore.data.balances.find((b) => b.code === 'ANNUAL').allocated;
+
+  // 2026-05-06 is a Wednesday -> should reject
+  const badCompOff = await api('/comp-off', {
+    method: 'POST',
+    token: empToken,
+    body: { worked_date: '2026-05-06', days_requested: 1, reason: 'Regular workday' },
+  });
+  assert.equal(badCompOff.status, 400);
+
+  // 2026-05-03 is a Sunday -> should succeed
+  const claimCompOff = await api('/comp-off', {
+    method: 'POST',
+    token: empToken,
+    body: { worked_date: '2026-05-03', days_requested: 1, reason: 'Sunday prod maintenance' },
+  });
+  assert.equal(claimCompOff.status, 201);
+
+  const approveCompOff = await api(`/comp-off/${claimCompOff.data.request.id}/review`, {
+    method: 'PATCH',
+    token: hrToken,
+    body: { decision: 'approved' },
+  });
+  assert.equal(approveCompOff.status, 200);
+  assert.equal(approveCompOff.data.request.status, 'approved');
+
+  const balAfter = await api('/leave/balances?year=2026', { token: empToken });
+  const annualAfter = balAfter.data.balances.find((b) => b.code === 'ANNUAL').allocated;
+  assert.equal(annualAfter, annualBefore + 1);
+});

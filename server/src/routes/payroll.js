@@ -67,6 +67,18 @@ function buildPayrollPreview(db, year, month, cutoffDate = null) {
       advRows.reduce((s, a) => s + Math.min(Number(a.monthly_emi), Number(a.remaining_balance)), 0)
     );
 
+    const decl = db
+      .prepare(
+        `SELECT regime, sec_80c, sec_80d, hra_exemption, other_exemptions
+         FROM tax_declarations
+         WHERE employee_id = ? AND tax_year = ? AND status = 'verified'`
+      )
+      .get(emp.id, year);
+    const annualExemption =
+      decl && decl.regime === 'old'
+        ? round2(Number(decl.sec_80c || 0) + Number(decl.sec_80d || 0) + Number(decl.hra_exemption || 0) + Number(decl.other_exemptions || 0))
+        : 0;
+
     const calc = calculateEmployeePayroll({
       employee: emp,
       year,
@@ -82,6 +94,7 @@ function buildPayrollPreview(db, year, month, cutoffDate = null) {
       taxSlabs,
       ptThreshold,
       ptAmount,
+      annualExemption,
     });
 
     items.push({
@@ -362,7 +375,7 @@ export function createPayrollRouter(db) {
     const result = withTransaction(db, () => {
       const item = db
         .prepare(
-          `SELECT pi.*, pr.status AS run_status
+          `SELECT pi.*, pr.status AS run_status, pr.year AS run_year
            FROM payroll_items pi
            JOIN payroll_runs pr ON pr.id = pi.payroll_run_id
            WHERE pi.id = ?`
@@ -397,7 +410,21 @@ export function createPayrollRouter(db) {
       } catch {
         customSlabs = undefined;
       }
-      const taxDeduction = calculateMonthlyIncomeTax(earnedGross * 12, customSlabs);
+      const decl = db
+        .prepare(
+          `SELECT regime, sec_80c, sec_80d, hra_exemption, other_exemptions
+           FROM tax_declarations
+           WHERE employee_id = ? AND tax_year = ? AND status = 'verified'`
+        )
+        .get(item.employee_id, item.run_year);
+      const annualExemption =
+        decl && decl.regime === 'old'
+          ? round2(Number(decl.sec_80c || 0) + Number(decl.sec_80d || 0) + Number(decl.hra_exemption || 0) + Number(decl.other_exemptions || 0))
+          : 0;
+      const taxDeduction = calculateMonthlyIncomeTax(
+        Math.max(0, earnedGross * 12 - annualExemption),
+        customSlabs
+      );
       const totalDeductions = round2(
         item.lop_deduction +
           item.pf_deduction +

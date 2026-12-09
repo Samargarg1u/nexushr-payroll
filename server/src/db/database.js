@@ -332,6 +332,83 @@ CREATE TABLE IF NOT EXISTS performance_reviews (
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS tax_declarations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  tax_year INTEGER NOT NULL,
+  regime TEXT NOT NULL CHECK(regime IN ('new', 'old')) DEFAULT 'new',
+  sec_80c REAL NOT NULL DEFAULT 0 CHECK(sec_80c >= 0),
+  sec_80d REAL NOT NULL DEFAULT 0 CHECK(sec_80d >= 0),
+  hra_exemption REAL NOT NULL DEFAULT 0 CHECK(hra_exemption >= 0),
+  other_exemptions REAL NOT NULL DEFAULT 0 CHECK(other_exemptions >= 0),
+  notes TEXT,
+  status TEXT NOT NULL CHECK(status IN ('pending', 'verified', 'rejected')) DEFAULT 'pending',
+  reviewed_by INTEGER REFERENCES employees(id),
+  reviewed_at TEXT,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(employee_id, tax_year)
+);
+
+CREATE TABLE IF NOT EXISTS shift_rosters (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  shift_name TEXT NOT NULL,
+  effective_from TEXT NOT NULL,
+  effective_to TEXT,
+  notes TEXT,
+  assigned_by INTEGER REFERENCES employees(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS shift_change_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  requested_shift TEXT NOT NULL,
+  effective_date TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('pending', 'approved', 'rejected')) DEFAULT 'pending',
+  reviewed_by INTEGER REFERENCES employees(id),
+  review_note TEXT,
+  reviewed_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS company_policies (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL CHECK(category IN ('hr', 'leave', 'security', 'conduct', 'payroll')) DEFAULT 'hr',
+  version TEXT NOT NULL DEFAULT '1.0',
+  summary TEXT NOT NULL,
+  content TEXT NOT NULL,
+  requires_ack INTEGER NOT NULL DEFAULT 1,
+  created_by INTEGER REFERENCES employees(id),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS policy_acknowledgments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  policy_id INTEGER NOT NULL REFERENCES company_policies(id) ON DELETE CASCADE,
+  employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  acknowledged_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(policy_id, employee_id)
+);
+
+CREATE TABLE IF NOT EXISTS comp_off_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  employee_id INTEGER NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  worked_date TEXT NOT NULL,
+  days_requested REAL NOT NULL DEFAULT 1 CHECK(days_requested IN (0.5, 1)),
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('pending', 'approved', 'rejected')) DEFAULT 'pending',
+  reviewed_by INTEGER REFERENCES employees(id),
+  review_note TEXT,
+  reviewed_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(employee_id, worked_date)
+);
 `;
 
 function ensureColumn(db, table, column, definition) {

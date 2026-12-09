@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Check, X, Ban, CalendarDays, Trash2, SlidersHorizontal, List, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Check, X, Ban, CalendarDays, Trash2, SlidersHorizontal, List, Calendar, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { apiRequest, formatMonthYear } from '../api.js';
 
 export default function LeavePage({ user }) {
@@ -39,20 +39,30 @@ export default function LeavePage({ user }) {
   const [policyModal, setPolicyModal] = useState(false);
   const [policyEdits, setPolicyEdits] = useState([]);
 
+  const [compOffs, setCompOffs] = useState([]);
+  const [compOffModal, setCompOffModal] = useState(false);
+  const [compOffForm, setCompOffForm] = useState({
+    worked_date: '2026-12-06',
+    days_requested: 1,
+    reason: '',
+  });
+
   async function loadAll() {
     setError('');
     try {
       const q = statusFilter ? `?status=${statusFilter}` : '';
-      const [typesRes, balRes, reqRes, holRes] = await Promise.all([
+      const [typesRes, balRes, reqRes, holRes, coRes] = await Promise.all([
         apiRequest('/leave/types'),
         apiRequest('/leave/balances?year=2026'),
         apiRequest(`/leave/requests${q}`),
         apiRequest('/leave/holidays'),
+        apiRequest('/comp-off'),
       ]);
       setLeaveTypes(typesRes.leaveTypes || []);
       setBalances(balRes.balances || []);
       setRequests(reqRes.requests || []);
       setHolidays(holRes.holidays || []);
+      setCompOffs(coRes.requests || []);
       if (!applyForm.leave_type_id && typesRes.leaveTypes?.length) {
         setApplyForm((f) => ({ ...f, leave_type_id: typesRes.leaveTypes[0].id }));
       }
@@ -203,6 +213,47 @@ export default function LeavePage({ user }) {
     return 'badge-neutral';
   };
 
+  async function handleCompOffSubmit(e) {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    try {
+      await apiRequest('/comp-off', {
+        method: 'POST',
+        body: JSON.stringify({
+          worked_date: compOffForm.worked_date,
+          days_requested: Number(compOffForm.days_requested),
+          reason: compOffForm.reason,
+        }),
+      });
+      setCompOffModal(false);
+      setCompOffForm({ worked_date: '2026-12-06', days_requested: 1, reason: '' });
+      setSuccess('Comp-Off credit claim submitted for HR approval.');
+      loadAll();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleCompOffReview(id, decision) {
+    setError('');
+    setSuccess('');
+    try {
+      await apiRequest(`/comp-off/${id}/review`, {
+        method: 'PATCH',
+        body: JSON.stringify({ decision }),
+      });
+      setSuccess(
+        decision === 'approved'
+          ? 'Comp-Off approved and credited to Annual Leave balance.'
+          : 'Comp-Off claim rejected.'
+      );
+      loadAll();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   function shiftCalendarMonth(delta) {
     let nextM = calMonth + delta;
     let nextY = calYear;
@@ -304,6 +355,14 @@ export default function LeavePage({ user }) {
                 >
                   <Calendar size={14} /> Team Calendar
                 </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${viewMode === 'compoff' ? 'btn-primary' : 'btn-ghost'}`}
+                  style={{ borderRadius: 0 }}
+                  onClick={() => setViewMode('compoff')}
+                >
+                  <Sparkles size={14} /> Comp-Off ({compOffs.length})
+                </button>
               </div>
               {viewMode === 'table' && (
                 <select
@@ -340,6 +399,10 @@ export default function LeavePage({ user }) {
                   Policies
                 </button>
               )}
+              <button type="button" className="btn btn-secondary" onClick={() => setCompOffModal(true)}>
+                <Sparkles size={15} />
+                Claim Comp-Off
+              </button>
               <button type="button" className="btn btn-primary" onClick={() => setApplyModal(true)}>
                 <Plus size={15} />
                 Apply for Leave
@@ -347,7 +410,76 @@ export default function LeavePage({ user }) {
             </div>
           </div>
 
-          {viewMode === 'calendar' ? (
+          {viewMode === 'compoff' ? (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    {isPrivileged && <th>Employee</th>}
+                    <th>Worked Date</th>
+                    <th className="text-right">Credit (Days)</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    {isPrivileged && <th className="text-right">Actions</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {compOffs.length === 0 ? (
+                    <tr>
+                      <td colSpan={isPrivileged ? 6 : 4} style={{ textAlign: 'center', padding: 28, color: 'var(--text-muted)' }}>
+                        No Comp-Off credit claims yet. Click "Claim Comp-Off" for weekend or holiday work.
+                      </td>
+                    </tr>
+                  ) : (
+                    compOffs.map((c) => (
+                      <tr key={c.id}>
+                        {isPrivileged && (
+                          <td>
+                            <div style={{ fontWeight: 600 }}>{c.employee_name}</div>
+                            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{c.employee_code}</div>
+                          </td>
+                        )}
+                        <td className="num">{c.worked_date}</td>
+                        <td className="text-right num" style={{ fontWeight: 700 }}>{c.days_requested}d</td>
+                        <td>{c.reason}</td>
+                        <td>
+                          <span className={`badge ${statusBadge(c.status)}`}>{c.status}</span>
+                        </td>
+                        {isPrivileged && (
+                          <td className="text-right">
+                            {c.status === 'pending' ? (
+                              <div style={{ display: 'inline-flex', gap: 6 }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-success btn-sm"
+                                  onClick={() => handleCompOffReview(c.id, 'approved')}
+                                  title="Approve & credit Annual Leave"
+                                >
+                                  <Check size={13} /> Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-danger btn-sm"
+                                  onClick={() => handleCompOffReview(c.id, 'rejected')}
+                                  title="Reject claim"
+                                >
+                                  <X size={13} />
+                                </button>
+                              </div>
+                            ) : (
+                              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                {c.reviewer_name ? `By ${c.reviewer_name}` : 'Reviewed'}
+                              </span>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          ) : viewMode === 'calendar' ? (
             <div className="calendar-grid">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
                 <div key={d} className="calendar-head">{d}</div>
@@ -837,6 +969,65 @@ export default function LeavePage({ user }) {
                 </button>
                 <button type="submit" className="btn btn-primary">
                   Save Policies
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {compOffModal && (
+        <div className="modal-backdrop" onClick={() => setCompOffModal(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">Claim Compensatory Off (Comp-Off)</h3>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCompOffModal(false)}>
+                <X size={16} />
+              </button>
+            </div>
+            <form onSubmit={handleCompOffSubmit}>
+              <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div className="form-grid">
+                  <div className="form-field">
+                    <label className="form-label">Weekend / Holiday Worked Date *</label>
+                    <input
+                      className="input"
+                      type="date"
+                      required
+                      value={compOffForm.worked_date}
+                      onChange={(e) => setCompOffForm({ ...compOffForm, worked_date: e.target.value })}
+                    />
+                  </div>
+                  <div className="form-field">
+                    <label className="form-label">Credit Days</label>
+                    <select
+                      className="select"
+                      value={compOffForm.days_requested}
+                      onChange={(e) => setCompOffForm({ ...compOffForm, days_requested: Number(e.target.value) })}
+                    >
+                      <option value={1}>Full Day (1.0 day)</option>
+                      <option value={0.5}>Half Day (0.5 day)</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="form-field">
+                  <label className="form-label">Work Details / Reason *</label>
+                  <textarea
+                    className="input"
+                    rows={3}
+                    required
+                    placeholder="e.g., Production deployment or client support on Sunday"
+                    value={compOffForm.reason}
+                    onChange={(e) => setCompOffForm({ ...compOffForm, reason: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn btn-secondary" onClick={() => setCompOffModal(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  Submit Claim
                 </button>
               </div>
             </form>

@@ -36,6 +36,38 @@ export function ensureCoreDefaults(db) {
 
     db.prepare('INSERT OR IGNORE INTO company_settings (id) VALUES (1)').run();
 
+    const policyCount = db.prepare('SELECT COUNT(*) AS cnt FROM company_policies').get().cnt;
+    if (policyCount === 0) {
+      const insertPolicy = db.prepare(
+        'INSERT INTO company_policies (title, category, version, summary, content, requires_ack) VALUES (?, ?, ?, ?, ?, 1)'
+      );
+      for (const p of [
+        [
+          'Code of Conduct & Workplace Ethics',
+          'conduct',
+          '1.0',
+          'Core standards for professional conduct, anti-harassment, and respectful collaboration.',
+          'All team members are expected to uphold integrity, mutual respect, zero tolerance for harassment or discrimination, and transparent conflict-of-interest reporting.',
+        ],
+        [
+          'Leave, Attendance & Comp-Off Policy',
+          'leave',
+          '1.0',
+          'Guidelines for daily attendance logging, planned leave requests, holidays, and weekend Comp-Off credits.',
+          'Employees should clock in/out daily or submit approved leave requests in advance. Pre-approved work on weekends or company holidays is eligible for Compensatory Off credit upon HR review.',
+        ],
+        [
+          'IT Security & Data Confidentiality',
+          'security',
+          '1.0',
+          'Rules for safeguarding company laptops, credentials, payroll records, and client data.',
+          'Company assets must be protected with strong passwords and full-disk encryption. Never share credentials or confidential payroll/employee data outside authorized channels.',
+        ],
+      ]) {
+        insertPolicy.run(...p);
+      }
+    }
+
     db.exec('COMMIT;');
   } catch (err) {
     try {
