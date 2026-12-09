@@ -225,6 +225,35 @@ export default function LoginView({ branding, onLogin }) {
 
   return (
     <div className="login-page">
+      <button
+        type="button"
+        onClick={() => {
+          setSupportNotice('');
+          setSupportErr('');
+          setSupportModal(true);
+        }}
+        style={{
+          position: 'absolute',
+          top: 20,
+          right: 24,
+          zIndex: 20,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 7,
+          padding: '8px 14px',
+          borderRadius: 999,
+          border: '1px solid #cce3da',
+          background: 'rgba(255, 255, 255, 0.92)',
+          color: '#0f766e',
+          fontWeight: 600,
+          fontSize: 13,
+          cursor: 'pointer',
+          boxShadow: '0 2px 10px rgba(15, 118, 110, 0.08)',
+        }}
+      >
+        <LifeBuoy size={15} />
+        <span>Contact & Support</span>
+      </button>
       <svg
         className="login-bg-waves"
         viewBox="0 0 1440 900"

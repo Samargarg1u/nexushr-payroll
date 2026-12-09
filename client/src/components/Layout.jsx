@@ -201,6 +201,16 @@ export default function Layout({
 
             <button
               type="button"
+              className={`btn btn-sm ${activeTab === 'support' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => onTabChange('support')}
+              title="Open Contact & Support Helpdesk"
+            >
+              <LifeBuoy size={14} />
+              <span>Contact & Support</span>
+            </button>
+
+            <button
+              type="button"
               className="icon-btn"
               onClick={onToggleTheme}
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
