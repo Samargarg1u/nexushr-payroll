@@ -813,45 +813,6 @@ export default function LoginView({ branding, onLogin }) {
               )}
             </>
           )}
-
-          <div
-            style={{
-              marginTop: 22,
-              paddingTop: 14,
-              borderTop: '1px solid #e2ebe6',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 8,
-              fontSize: 12.5,
-              color: 'var(--text-muted)',
-            }}
-          >
-            <span>Need help signing in?</span>
-            <button
-              type="button"
-              onClick={() => {
-                setSupportErr('');
-                setSupportNotice('');
-                setSupportModal(true);
-              }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                background: 'none',
-                border: 'none',
-                color: '#0f766e',
-                fontWeight: 600,
-                cursor: 'pointer',
-                padding: 0,
-                fontSize: 12.5,
-              }}
-            >
-              <LifeBuoy size={14} /> Contact Support
-            </button>
-          </div>
         </div>
       </div>
 
