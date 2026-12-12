@@ -2,6 +2,9 @@
   "name": "employee-payroll-leave-system",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "description": "Full-stack Employee Payroll, Attendance & Leave Management System",
   "scripts": {
     "install:all": "npm --prefix server install && npm --prefix client install",
