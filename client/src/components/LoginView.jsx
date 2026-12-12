@@ -397,7 +397,45 @@ export default function LoginView({ branding, onLogin }) {
         </div>
 
         <div className="login-form-pane">
-          {needsSetup ? (
+          {needsSetup && (
+            <div className="login-tabs" style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('setup');
+                  setError('');
+                }}
+                className={`login-tab-btn ${mode !== 'signin' && mode !== 'register' ? 'active' : ''}`}
+              >
+                <ShieldCheck size={14} />
+                Admin Setup
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('signin');
+                  setError('');
+                }}
+                className={`login-tab-btn ${mode === 'signin' ? 'active' : ''}`}
+              >
+                <LogIn size={14} />
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('register');
+                  setError('');
+                }}
+                className={`login-tab-btn ${mode === 'register' ? 'active' : ''}`}
+              >
+                <UserPlus size={14} />
+                Create Account
+              </button>
+            </div>
+          )}
+
+          {needsSetup && mode !== 'signin' && mode !== 'register' ? (
             <>
               <h2 style={{ margin: '0 0 6px', fontSize: 22, fontWeight: 700, color: '#0f172a' }}>
                 Welcome! Set up your workspace
@@ -521,30 +559,32 @@ export default function LoginView({ branding, onLogin }) {
             </>
           ) : (
             <>
-              <div className="login-tabs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('signin');
-                    setError('');
-                  }}
-                  className={`login-tab-btn ${mode === 'signin' ? 'active' : ''}`}
-                >
-                  <LogIn size={14} />
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('register');
-                    setError('');
-                  }}
-                  className={`login-tab-btn ${mode === 'register' ? 'active' : ''}`}
-                >
-                  <UserPlus size={14} />
-                  Create Account
-                </button>
-              </div>
+              {!needsSetup && (
+                <div className="login-tabs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('signin');
+                      setError('');
+                    }}
+                    className={`login-tab-btn ${mode === 'signin' ? 'active' : ''}`}
+                  >
+                    <LogIn size={14} />
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('register');
+                      setError('');
+                    }}
+                    className={`login-tab-btn ${mode === 'register' ? 'active' : ''}`}
+                  >
+                    <UserPlus size={14} />
+                    Create Account
+                  </button>
+                </div>
+              )}
 
               {mode === 'signin' ? (
                 <>
